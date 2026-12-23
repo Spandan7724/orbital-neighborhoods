@@ -27,9 +27,9 @@ button { cursor: pointer; background: none; border: 0; -webkit-tap-highlight-col
 /* Loading */
 #veil { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 26px; background: #000; font-size: 16px; color: var(--dim); transition: opacity 1.2s var(--out); text-align: center; padding: 24px; }
 #veil.gone { opacity: 0; pointer-events: none; }
-#veil i { position: relative; width: 72px; height: 72px; } #veil i::before { content: ''; position: absolute; inset: 22px; border-radius: 50%; background: var(--paper); }
-#veil i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--lift); border-top-color: var(--blue); animation: lap 1.5s linear infinite; }
-@keyframes lap { from { transform: rotate(-28deg) rotateX(68deg) rotate(0); } to { transform: rotate(-28deg) rotateX(68deg) rotate(360deg); } }
+#veil i { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #46566a; animation: lap 1.6s linear infinite; }
+#veil i::after { content: ''; position: absolute; left: 50%; top: -5px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000; }
+@keyframes lap { to { transform: rotate(360deg); } }
 
 /* Controls */
 .btn { height: var(--ctl); padding: 0 13px; border-radius: var(--r-m); color: #c9d3dd; white-space: nowrap; font-weight: 540; transition: color .18s, background-color .18s; }
