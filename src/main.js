@@ -32,7 +32,9 @@ async function start() {
   advance(c, meta, meta.now);
   await Promise.all([document.fonts.load("500 13px 'Mona Sans Variable'"), document.fonts.load("expanded 700 40px 'Mona Sans Variable'")]).catch(() => {});
 
-  const tallies = Object.fromEntries(lensIds.map((k) => [k, tallyLens(c, meta, lenses[k])]));
+  // Each lens is tallied when first needed, and the rest are filled in once the page is idle.
+  const tallies = {}, made = {};
+  for (const k of lensIds) Object.defineProperty(tallies, k, { get: () => (made[k] ??= tallyLens(c, meta, lenses[k])) });
   const sky = new Sky($('#sky'), data, { calm });
   const line = new Timeline($('#chart'), meta.today);
   const live = new Live(meta.count);
@@ -40,7 +42,10 @@ async function start() {
   const first = dayOf(1957, 10, 1);
   const st = { mode: 'history', day: meta.today, goal: meta.today, vis: 0, pace: 1, drift: 1, speed: 0, playing: false, drag: false, hold: null, seek: null, focus: 0, event: [0, 0], shown: null, sel: -1, lens: 'status', mask: [], touched: false, place: null };
   let details = null, over = -1;
-  const detailsReady = loadDetails().then((d) => (details = d)); detailsReady.catch(() => {});
+  // Names are parsed after the opening move, or at once if someone reaches for them.
+  let settle; const settled = new Promise((ok) => { settle = ok; }), idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 50));
+  for (const t of ['pointerdown', 'keydown', 'focusin']) addEventListener(t, () => settle(), { once: true });
+  const detailsReady = loadDetails(settled).then((d) => (details = d)); detailsReady.catch(() => {});
 
   // ---- layout ----
   const head = $('#head'), flag = $('#flag'), future = $('#future');
@@ -434,6 +439,9 @@ async function start() {
   // ---- go ----
   const segs = new ResizeObserver((l) => l.forEach((x) => slide(x.target))); document.querySelectorAll('.seg').forEach((x) => segs.observe(x));
   addEventListener('resize', layout); setLens('status'); layout(); buildSpeed(); setPlaying(false); readout();
+  const born = new URLSearchParams(location.search).get('born'), asked = /^(\d{4})-(\d\d)-(\d\d)$/.exec(born ?? '');
+  if (!asked && !calm) { const c0 = sky.camera.position, near = c0.length(), dir = c0.toArray(); c0.multiplyScalar(2.1); sky.flyTo(dir, near, 3.4); } // arrive from far out
+  await sky.warm(st);
   let prev = performance.now();
   const loop = (t) => {
     const dt = Math.min(0.1, Math.max(0, t - prev) / 1000); prev = t;
@@ -441,9 +449,8 @@ async function start() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame((t) => { prev = t; loop(t); $('#veil').classList.add('gone'); });
-  const born = new URLSearchParams(location.search).get('born'); const asked = /^(\d{4})-(\d\d)-(\d\d)$/.exec(born ?? '');
-  if (asked) openPoster(dayOf(+asked[1], +asked[2], +asked[3]));
-  else if (!calm) { const c0 = sky.camera.position, near = c0.length(), dir = c0.toArray(); c0.multiplyScalar(2.1); sky.flyTo(dir, near, 3.4); } // arrive from far out
+  setTimeout(() => { settle(); const next = () => { const k = lensIds.find((x) => !made[x]); if (k) idle(() => { tallies[k]; next(); }); }; next(); }, calm ? 300 : 3600);
+  if (asked) { settle(); openPoster(dayOf(+asked[1], +asked[2], +asked[3])); }
   if (import.meta.env.DEV) window.__on = { st, sky, line, live, data, visit, moments, select, go, goTo, setMode, setPlace, setLens, get details() { return details; } };
 }
 

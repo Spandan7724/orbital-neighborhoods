@@ -20,7 +20,8 @@ export async function loadOrbits() {
   for (const [name, type, offset] of meta.layout) c[name] = new TYPES[type](buf, offset, meta.count);
   return { meta, c, counts: tally(c, meta) };
 }
-export const loadDetails = () => grab('details.json', 'json');
+/** Names and owners. Downloading is cheap, but parsing 4 MB is not, so that waits for `calm`. */
+export const loadDetails = async (calm) => { const text = await grab('details.json', 'text'); await calm; return JSON.parse(text); };
 export const loadCities = () => grab('cities.json', 'json');
 
 /** Running totals per day so the counters never scan the catalogue. */

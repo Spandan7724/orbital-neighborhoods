@@ -166,11 +166,12 @@ export class Sky {
     let s = 1234567;
     const rand = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; };
     for (let i = 0; i < N; i++) {
-      f3.set([c.a[i], c.n[i], rand()], i * 3);
-      shape.set([c.e[i], c.inc[i], c.raan[i], c.argp[i]], i * 4);
-      spread.set([c.dRaan[i], c.dMa[i]], i * 2);
-      life.set([c.born[i], c.died[i], c.opEnd[i], c.ma[i]], i * 4);
-      kind.set([c.kind[i], c.flags[i], c.nation[i], 0], i * 4);
+      const p = i * 3, q = i * 4;
+      f3[p] = c.a[i]; f3[p + 1] = c.n[i]; f3[p + 2] = rand();
+      shape[q] = c.e[i]; shape[q + 1] = c.inc[i]; shape[q + 2] = c.raan[i]; shape[q + 3] = c.argp[i];
+      spread[i * 2] = c.dRaan[i]; spread[i * 2 + 1] = c.dMa[i];
+      life[q] = c.born[i]; life[q + 1] = c.died[i]; life[q + 2] = c.opEnd[i]; life[q + 3] = c.ma[i];
+      kind[q] = c.kind[i]; kind[q + 1] = c.flags[i]; kind[q + 2] = c.nation[i];
     }
     this.u = Object.fromEntries(Object.entries({
       uDay: meta.today, uToday: meta.today, uVis: 0, uTime: 0, uWindow: 12, uFocus: 0, uFlicker: calm ? 0 : 1,
@@ -183,7 +184,7 @@ export class Sky {
     const pick = (arr, size, ids) => {
       if (!ids) return arr;
       const out = new arr.constructor(ids.length * size);
-      ids.forEach((i, k) => out.set(arr.subarray(i * size, (i + 1) * size), k * size));
+      for (let k = 0, o = 0; k < ids.length; k++) for (let j = 0, from = ids[k] * size; j < size; j++) out[o++] = arr[from + j];
       return out;
     };
     this.kinds = []; // every copy of the kind attribute, so search highlights reach them all
@@ -211,7 +212,7 @@ export class Sky {
     this.silkBorn = new Int32Array(meta.today + 2);
     for (const i of this.silk) this.silkBorn[c.born[i]]++;
     for (let d = 1; d < this.silkBorn.length; d++) this.silkBorn[d] += this.silkBorn[d - 1];
-    this.short = this.lines(5); this.long = this.lines(SEG, this.silk);
+    this.short = this.lines(3); this.long = this.lines(SEG, this.silk);
     for (const m of [this.points, this.short, this.long]) { m.frustumCulled = false; this.scene.add(m); }
 
     this.sun = new THREE.Vector3(...sunDir(meta.refDay)).normalize();
@@ -220,23 +221,28 @@ export class Sky {
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 96), new THREE.ShaderMaterial({ uniforms: this.earthU, vertexShader: earthVert, fragmentShader: earthFrag }));
     const air = new THREE.Mesh(new THREE.SphereGeometry(1.055, 128, 64), new THREE.ShaderMaterial({ uniforms: { uSun: { value: this.sun } }, vertexShader: earthVert, fragmentShader: airFrag, side: THREE.BackSide, ...blend }));
     this.scene.add(this.earth, air, this.stars(rand));
-    const base = import.meta.env.BASE_URL, loader = new THREE.TextureLoader();
-    this.ready = Promise.all(['earth-night.jpg', 'earth-day.jpg'].map((f) => loader.loadAsync(`${base}img/${f}`))).then(([night, day]) => {
-      for (const t of [night, day]) t.anisotropy = 8;
+    // Decoded off the main thread, then handed to the GPU before the first frame when they arrive in time.
+    const map = async (name) => {
+      const res = await fetch(`${import.meta.env.BASE_URL}img/${name}`); if (!res.ok) throw new Error(`${name} returned ${res.status}`);
+      const t = new THREE.Texture(await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }));
+      t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t;
+    };
+    this.ready = Promise.all([map('earth-night.jpg'), map('earth-day.jpg')]).then(async ([night, day]) => {
+      for (const t of [night, day]) { this.renderer.initTexture(t); t.image.close?.(); await new Promise((ok) => setTimeout(ok, 0)); }
       this.earthU.uNight.value = night; this.earthU.uDayMap.value = day; this.dawn = true;
-    }, () => { this.dawn = true; });
+    }).catch(() => { this.dawn = true; });
 
     this.ring = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(256 * 3), 3)),
       new THREE.LineBasicMaterial({ color: new THREE.Color(1.1, 1.25, 1.5), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.ring.frustumCulled = false; this.ring.visible = false; this.scene.add(this.ring);
 
-    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }));
+    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 0.55);
     this.film = new ShaderPass(filmShader);
     this.composer.addPass(this.bloom); this.composer.addPass(this.film);
     this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
-    this.slow = 0; this.scale = 1; this.follow = -1; this.now = meta.now;
+    this.slow = 0; this.scale = 1; this.fine = 0; this.follow = -1; this.now = meta.now;
     this.setLens('status');
   }
 
@@ -251,6 +257,23 @@ export class Sky {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.starMat = new THREE.PointsMaterial({ size: 1.5, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     return new THREE.Points(g, this.starMat);
+  }
+
+  /** Multisampling costs integrated graphics five times the frame, so only posters and fast cards get it. */
+  smooth(n) {
+    for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) if (t.samples !== n) { t.samples = n; t.dispose(); }
+  }
+
+  /** Compile, upload and draw once behind the loading screen, and settle on a sharpness this machine can hold. */
+  async warm(state) {
+    await this.renderer.compileAsync(this.scene, this.camera);
+    await Promise.race([this.ready, new Promise((ok) => setTimeout(ok, 1500))]);
+    const gl = this.renderer.getContext(), px = new Uint8Array(4), time = () => { const t = performance.now(); this.render(0, state); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    time(); await new Promise((ok) => setTimeout(ok, 0));
+    const ms = Math.min(time(), time(), time());
+    if (ms > 19) { this.scale = Math.max(0.6, Math.round(Math.sqrt(17 / ms) * 20) / 20); this.resize(this.w_, this.h_, this.lift); time(); }
+    else if (ms < 4) { this.smooth(this.fine = 2); time(); if (Math.min(time(), time()) > 8) this.smooth(this.fine = 0); }
+    this.slow = -40;
   }
 
   resize(w, h, lift) {
@@ -376,6 +399,7 @@ export class Sky {
     const keep = { live: this.live, pos: this.camera.position.clone(), mask: [...this.u.uMask.value], lens: lensIds.find((k) => lenses[k] === this.lens), ring: this.ring.visible, grain: this.film.uniforms.uGrain.value };
     const u = this.u, pick = u.uPick.value, obs = u.uObs.value, focus = u.uFocus.value, spin = this.earth.rotation.y, lit = this.earthU.uReady.value, sun = this.sun.clone();
     try {
+      this.smooth(2);
       this.live = null; this.ring.visible = false; u.uPick.value = u.uObs.value = u.uFocus.value = 0; this.film.uniforms.uGrain.value = 0.6;
       this.earthU.uReady.value = this.dawn ? 1 : 0; this.earth.rotation.y = gmst(this.now);
       this.setLens(lens); this.sun.set(...sunDir(this.data.meta.refDay));
@@ -388,6 +412,7 @@ export class Sky {
       const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(this.renderer.domElement, 0, 0);
       return c;
     } finally {
+      this.smooth(this.fine);
       this.live = keep.live; this.setLens(keep.lens); keep.mask.forEach((m, k) => { u.uMask.value[k] = m; });
       u.uPick.value = pick; u.uObs.value = obs; u.uFocus.value = focus; this.ring.visible = keep.ring; this.film.uniforms.uGrain.value = keep.grain;
       this.earth.rotation.y = spin; this.earthU.uReady.value = lit; this.sun.copy(sun);
@@ -432,7 +457,7 @@ export class Sky {
     this.slow = dt > 0.03 ? this.slow + 1 : Math.max(0, this.slow - 1);
     if (this.slow > 24) {
       this.slow = 0;
-      if (this.scale > 0.6) { this.scale -= 0.2; this.resize(this.w_, this.h_, this.lift); } else u.uKeep.value = Math.max(0.2, u.uKeep.value * 0.6);
+      if (this.fine) this.smooth(this.fine = 0); else if (this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.2); this.resize(this.w_, this.h_, this.lift); } else u.uKeep.value = Math.max(0.2, u.uKeep.value * 0.6);
     }
   }
 }
