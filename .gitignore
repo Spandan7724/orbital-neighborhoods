@@ -2,3 +2,9 @@ node_modules/
 dist/
 data-cache/
 .impeccable/review/
+.wrangler/
+public/data/orbits.bin
+public/data/gp.bin
+public/data/details.json
+public/data/meta.json
+.cloudflare/

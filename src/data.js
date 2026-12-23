@@ -8,7 +8,10 @@ const base = import.meta.env?.BASE_URL ?? '/';
 export async function grab(name, kind) {
   const res = await fetch(`${base}data/${name}`);
   if (!res.ok) throw new Error(`${name} returned ${res.status}`);
-  return res[kind]();
+  if (kind !== 'arrayBuffer') return res[kind]();
+  const buf = await res.arrayBuffer(), head = new Uint8Array(buf, 0, 2);
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return buf; // the host already unpacked it
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 export async function loadOrbits() {

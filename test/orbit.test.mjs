@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { json2satrec, propagate, gstime } from 'satellite.js';
 import { orbitPos, advance, gmst } from '../src/orbit.js';
 import { tally, dayOf, EPOCH, NEVER } from '../src/data.js';
@@ -10,7 +11,7 @@ const root = new URL('../', import.meta.url);
 const meta = JSON.parse(readFileSync(new URL('public/data/meta.json', root)));
 const details = JSON.parse(readFileSync(new URL('public/data/details.json', root)));
 const load = () => {
-  const b = readFileSync(new URL('public/data/orbits.bin', root));
+  const b = gunzipSync(readFileSync(new URL('public/data/orbits.bin', root)));
   const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
   const T = { Float32Array, Uint16Array, Int16Array, Uint8Array };
   return Object.fromEntries(meta.layout.map(([n, t, o]) => [n, new T[t](buf, o, meta.count)]));

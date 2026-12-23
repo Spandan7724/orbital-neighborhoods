@@ -18,11 +18,13 @@ export class Timeline {
     const n = Math.ceil(w), base = new Float32Array(n + 1);
     layers.forEach((l, k) => {
       if (!mask[k]) return;
-      const top = base.map((b, i) => b + (l[Math.floor(this.first + (i / n) * (today - this.first))] / max) * (h - 2));
+      const top = base.map((b, i) => b + (l[Math.floor(this.first + (i / n) * (today - this.first))] / max) * (h - 16)); // leaves a clear lane for the moment markers
       g.beginPath(); g.moveTo(0, h - base[0]);
       for (let i = 0; i <= n; i++) g.lineTo(i, h - top[i]);
       for (let i = n; i >= 0; i--) g.lineTo(i, h - base[i]);
-      g.closePath(); g.fillStyle = colors[k]; g.globalAlpha = 0.86; g.fill(); g.globalAlpha = 1;
+      g.closePath(); g.fillStyle = colors[k]; g.globalAlpha = 0.5; g.fill(); g.globalAlpha = 1;
+      g.beginPath(); for (let i = 0, on = false; i <= n; i++) { const some = top[i] - base[i] > 0.3; if (some) g[on ? 'lineTo' : 'moveTo'](i, h - top[i]); on = some; }
+      g.strokeStyle = colors[k]; g.lineWidth = 1.25; g.stroke();
       base.set(top);
     });
     g.fillStyle = '#2a3440'; g.fillRect(0, h, w, 1);

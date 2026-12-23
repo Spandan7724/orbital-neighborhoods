@@ -1,5 +1,6 @@
 // Merges GCAT (history) with CelesTrak (current elements) into two static files:
 //   public/data/orbits.bin    one struct of arrays, read by the shader
+// Both .bin files are gzipped here, because hosts rarely compress unknown types.
 //   public/data/gp.bin        raw current elements for the live SGP4 view
 //   public/data/details.json  names and stories, loaded after first paint
 //   public/data/meta.json     column layout, launches, key moments, totals
@@ -233,7 +234,7 @@ for (const [k, ok] of Object.entries(checks)) console.log(ok ? 'ok  ' : 'FAIL', 
 if (Object.values(checks).includes(false)) { console.error('Nothing written; the previous data files are untouched.'); process.exit(1); }
 
 await mkdir(OUT, { recursive: true });
-for (const [name, body] of [['orbits.bin', bin], ['gp.bin', gpBin], ['details.json', JSON.stringify(details)], ['meta.json', JSON.stringify(meta)]]) {
+for (const [name, body] of [['orbits.bin', gzipSync(bin, { level: 9 })], ['gp.bin', gzipSync(gpBin, { level: 9 })], ['details.json', JSON.stringify(details)], ['meta.json', JSON.stringify(meta)]]) {
   const tmp = new URL(name + '.part', OUT);
   await writeFile(tmp, body); await rename(tmp, new URL(name, OUT));
   console.log(name, (body.length / 1e6).toFixed(2), 'MB,', (gzipSync(body).length / 1e6).toFixed(2), 'MB gzipped');

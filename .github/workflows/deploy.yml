@@ -1,0 +1,32 @@
+name: Refresh data and deploy
+on:
+  schedule:
+    - cron: '17 5 * * *' # once a day, as CelesTrak asks
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: { group: deploy, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      # The last good downloads, so one failed source never empties the sky.
+      - uses: actions/cache@v4
+        with:
+          path: data-cache
+          key: catalogues-${{ github.run_id }}
+          restore-keys: catalogues-
+      - run: npm run data
+      - run: npm test
+      - run: npm run build
+      - run: npx cf deploy ./dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: 'false'

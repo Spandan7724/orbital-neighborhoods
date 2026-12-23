@@ -7,7 +7,7 @@
   <meta name="description" content="Everything catalogued in orbit around Earth. Rewind to 1957, see what is over your city now, and make a poster of the sky on the day you were born.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%236cbcff' stroke-width='2' transform='rotate(-28 16 16)'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
   <canvas id="sky" aria-label="Earth and the objects orbiting it. Drag to turn, scroll to zoom, click an object to identify it."></canvas>
@@ -17,6 +17,7 @@
     <div id="search" role="search">
       <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8L17 17"/></svg>
       <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Search satellites, rockets and debris" autocomplete="off" spellcheck="false" placeholder="Search 71,000 satellites, rockets and debris">
+      <kbd aria-hidden="true">/</kbd>
       <button id="q-clear" aria-label="Clear search" hidden><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
       <div id="results" hidden><p id="results-note"></p><ul id="hits" role="listbox" aria-label="Matches"></ul><button id="light" hidden></button></div>
     </div>
@@ -29,7 +30,7 @@
   </header>
 
   <section id="lens" aria-label="Colour">
-    <div id="lens-tabs" role="group" aria-label="Colour objects by"></div>
+    <div id="lens-tabs" class="seg wide" role="group" aria-label="Colour objects by"></div>
     <ul id="key"></ul>
   </section>
 
@@ -38,12 +39,11 @@
   <aside id="card" class="panel" aria-label="Selected object" hidden></aside>
 
   <aside id="above" class="panel" aria-labelledby="above-h" hidden>
-    <button class="close" aria-label="Close"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-    <h2 id="above-h">Above me</h2>
+    <div class="head"><h2 id="above-h">Above me</h2><button class="close" aria-label="Close"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
     <div id="place">
       <input id="city" type="text" role="combobox" aria-expanded="false" aria-controls="cities" aria-label="Your city" autocomplete="off" spellcheck="false" placeholder="Type a city">
-      <button id="locate" class="ink">Use my location</button>
-      <ul id="cities" role="listbox" aria-label="Cities" hidden></ul>
+      <button id="locate" class="line"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4.5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>Use my location</button>
+      <ul id="cities" class="cities" role="listbox" aria-label="Cities" hidden></ul>
     </div>
     <p id="place-note" class="sub">Your location stays in this browser.</p>
     <div id="overhead" hidden>
@@ -58,12 +58,16 @@
   </aside>
 
   <aside id="about" class="panel" aria-labelledby="about-h" tabindex="-1" hidden>
-    <button class="close" aria-label="Close"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-    <h2 id="about-h">What is real here</h2>
+    <div class="head"><h2 id="about-h">What is real here</h2><button class="close" aria-label="Close"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <h3>Tracking</h3>
     <p id="about-live"></p>
+    <h3>Dates</h3>
     <p>Launch, break-up and re-entry dates come from the catalogue. Fragments appear on the day they broke off, not the day their parent was launched.</p>
+    <h3>Past positions</h3>
     <p>Past positions are partly invented. The catalogue records how high and how tilted an old orbit was, but not which way it faced or where the object sat along it. Those two are made up for anything without current tracking, and paths between then and now are smoothed.</p>
+    <h3>Speed and size</h3>
     <p>In the History view motion is sped up. The Live view uses real tracking and real time. Dots are always drawn far larger than life, and city lights are from 2016 whatever the date.</p>
+    <h3>Sources</h3>
     <p class="sub">History from <a href="https://planet4589.org/space/gcat/">GCAT</a> by Jonathan McDowell (<a href="https://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>), adapted. Current orbits from <a href="https://celestrak.org/">CelesTrak</a>. Earth imagery from NASA. Cities from Natural Earth.</p>
   </aside>
 
@@ -77,11 +81,13 @@
       <button id="play" aria-label="Play from 1957"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M6 3.2v13.6L17 10z"/><path class="i-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg></button>
       <p id="date"></p>
       <p id="count"><b></b> <span>in orbit</span></p>
+      <p id="hint">Drag the timeline to go back in time</p>
       <div id="speed"><span id="speed-label">Satellite speed</span><div class="seg" role="group" aria-labelledby="speed-label"></div></div>
     </div>
     <div id="track">
       <canvas id="chart" aria-hidden="true"></canvas>
       <div id="future"></div>
+      <div id="ghost" aria-hidden="true" hidden><span></span></div>
       <div id="pins"></div>
       <div id="head" role="slider" tabindex="0" aria-label="Date"><span id="flag">Drag to rewind</span></div>
     </div>
@@ -93,17 +99,17 @@
       <button class="close" formnovalidate aria-label="Close"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
       <h2 id="poster-h">The sky on the day you were born</h2>
       <p class="sub">Pick a date and the poster redraws with everything that was in orbit.</p>
-      <label for="p-date">Date of birth</label><input id="p-date" type="date" min="1900-01-01">
+      <label for="p-date">Date of birth</label><input id="p-date" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-describedby="p-err"><p id="p-err" role="alert" hidden></p>
       <label for="p-name">Name, if you like</label><input id="p-name" type="text" maxlength="28" autocomplete="off">
-      <fieldset><legend>Orbits</legend><div class="seg light" id="p-style"><button type="button" data-v="threads" aria-pressed="true">Threads</button><button type="button" data-v="dots" aria-pressed="false">Dots</button></div></fieldset>
-      <fieldset><legend>Colour by</legend><div class="seg light" id="p-lens"></div></fieldset>
+      <fieldset><legend>Orbits</legend><div class="seg wide" id="p-style"><button type="button" data-v="threads" aria-pressed="true">Threads</button><button type="button" data-v="dots" aria-pressed="false">Dots</button></div></fieldset>
+      <fieldset><legend>Colour by</legend><div class="seg wide" id="p-lens"></div></fieldset>
       <div class="acts"><button type="button" id="p-save" class="ink big">Download poster</button><button type="button" id="p-share" class="line big">Copy link</button></div>
       <p id="p-note" class="sub" role="status">2400 by 3200 pixels, prints well up to about 12 by 16 inches.</p>
     </form>
   </dialog>
 
-  <div id="veil"><p>Loading 71,000 orbits</p></div>
+  <div id="veil"><i aria-hidden="true"></i><p>Loading 71,000 orbits</p></div>
   <noscript>This page needs JavaScript and WebGL.</noscript>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
