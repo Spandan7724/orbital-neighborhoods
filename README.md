@@ -2,23 +2,6 @@
 
 Everything catalogued in orbit around Earth. Drag the timeline back from today and the sky empties to Sputnik. Switch to Live to see what is over your city now, or make a poster of the sky on the day you were born.
 
-    npm install
-    npm run data     # download catalogues (cached) and pack them into public/data
-    npm run dev      # develop
-    npm test         # needs npm run data first
-    npm run build    # static site in dist/
-
-## How it works
-
-- `scripts/fetch-data.mjs` downloads GCAT and CelesTrak files into `data-cache/`. Each file is refetched at most every 12 to 20 hours, and a failed download keeps the last good copy. Run it once a day at most.
-- `refresh/` is a small Cloudflare Worker that copies CelesTrak's files into storage once a day. The daily GitHub job builds from those copies, then publishes.
-- `scripts/build-data.mjs` merges them. An object appears on its separation date, not its launch date, and disappears at the end of its last phase. It refuses to write files that fail its sanity checks.
-- `src/orbit.js` holds the orbit maths twice, in GLSL for drawing and JS for picking. Change both together.
-- `src/live.js` and `src/live-worker.js` run SGP4 once a second off the main thread; the shader fills in between. `src/observe.js` works out what is above a place and when things pass over.
-- `src/lenses.js` defines the colour lenses, `src/timeline.js` draws the chart, `src/poster.js` draws posters.
-- `src/sky.js` renders, `src/main.js` runs time and interaction, `src/moments.js` holds the key moments.
-- A link ending `?born=1995-08-14` opens the poster for that date.
-
 ## What is approximate
 
 Catalogues give the height and tilt of old orbits, but not which way they faced or where the object was along them. Those are invented, consistently, for anything without current elements. Everything from one launch or break-up starts in one plane and fans out to its present position. Today's tracked objects are within about 30 km of SGP4 for 95% of a sample of working satellites.
