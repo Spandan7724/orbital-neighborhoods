@@ -9,6 +9,7 @@ concurrency: { group: deploy, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   deploy:
+    if: vars.DEPLOY == 'true' # stays off until the Cloudflare keys are in place
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

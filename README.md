@@ -37,6 +37,6 @@ The site is static files, served by Cloudflare Workers with no Worker script. Th
     npx cf auth login
     npm run data && npm run deploy
 
-`.github/workflows/deploy.yml` does the same every day, and on every push to `main`. It needs two repository secrets, `CLOUDFLARE_API_TOKEN` (use the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. The refresh runs on GitHub because it reads about 50 MB of catalogues, far more work than the 10 ms of CPU a free Cloudflare cron job gets.
+`.github/workflows/deploy.yml` does the same every day, and on every push to `main`. It needs two repository secrets, `CLOUDFLARE_API_TOKEN` (use the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`, and stays off until you set the repository variable `DEPLOY` to `true`. The refresh runs on GitHub because it reads about 50 MB of catalogues, far more work than the 10 ms of CPU a free Cloudflare cron job gets.
 
 Paths are relative, so `dist/` also works on GitHub Pages or any other static host. `public/_headers` only applies on Cloudflare.
