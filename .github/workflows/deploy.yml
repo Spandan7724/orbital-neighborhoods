@@ -1,7 +1,7 @@
 name: Refresh data and deploy
 on:
   schedule:
-    - cron: '17 5 * * *' # once a day, as CelesTrak asks
+    - cron: '47 5 * * *' # half an hour after the refresh Worker has run
   push:
     branches: [main]
   workflow_dispatch:
@@ -24,6 +24,10 @@ jobs:
           key: catalogues-${{ github.run_id }}
           restore-keys: catalogues-
       - run: npm run data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CATALOGUE_KV: 26c0a16ecd4947b2bf8975bb0773346e # filled by refresh/
       - run: npm test
       - run: npm run build
       - run: npx cf deploy ./dist

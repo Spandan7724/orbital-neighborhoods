@@ -11,6 +11,7 @@ Everything catalogued in orbit around Earth. Drag the timeline back from today a
 ## How it works
 
 - `scripts/fetch-data.mjs` downloads GCAT and CelesTrak files into `data-cache/`. Each file is refetched at most every 12 to 20 hours, and a failed download keeps the last good copy. Run it once a day at most.
+- `refresh/` is a small Cloudflare Worker that copies CelesTrak's files into storage once a day. The daily GitHub job builds from those copies, then publishes.
 - `scripts/build-data.mjs` merges them. An object appears on its separation date, not its launch date, and disappears at the end of its last phase. It refuses to write files that fail its sanity checks.
 - `src/orbit.js` holds the orbit maths twice, in GLSL for drawing and JS for picking. Change both together.
 - `src/live.js` and `src/live-worker.js` run SGP4 once a second off the main thread; the shader fills in between. `src/observe.js` works out what is above a place and when things pass over.
